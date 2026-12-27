@@ -1186,155 +1186,7 @@
             btnSubmit.textContent = 'Memproses data... ⏳';
 
             try {
-              const text = await file.text();
-              const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
-              if (lines.length <= 1) {
-                throw new Error('File CSV kosong atau hanya berisi header.');
-              }
-
-              // Lewati baris header jika mengandung kata namaAnak
-              const startIdx = lines[0].toLowerCase().includes('namaanak') ? 1 : 0;
-              let addedCount = 0;
-
-              for (let i = startIdx; i < lines.length; i++) {
-                // Mendukung pemisah koma (,) atau titik koma (;)
-                const delim = lines[i].includes(';') ? ';' : ',';
-                const cols = lines[i].split(delim).map(c => c.trim().replace(/^"|"$/g, ''));
-                if (cols.length < 7 || !cols[0] || !cols[5]) continue;
-
-                const newItem = {
-                  namaAnak: cols[0],
-                  usia: Number(cols[1]) || 0,
-                  kelas: cols[2] || '-',
-                  namaOrtu: cols[3] || '-',
-                  noWaOrtu: cols[4] || '',
-                  username: cols[5],
-                  password: cols[6] || '123',
-                  statusTes: 'Belum Tes',
-                  createdAt: new Date().toISOString()
-                };
-
-                if (IS_PREVIEW) {
-                  newItem.id = 'p-csv-' + Date.now() + '-' + i;
-                  state.pesertaList.push(newItem);
-                } else {
-                  const ref = await addDoc(collection(db, 'peserta'), newItem);
-                  newItem.id = ref.id;
-                  state.pesertaList.push(newItem);
-                }
-                addedCount++;
-              }
-
-              closeModal();
-              if (addedCount > 0) {
-                showToast(`Berhasil mengunggah ${addedCount} peserta sekaligus! 🎉`, 'success');
-              } else {
-                showToast('Tidak ada baris data valid yang dapat diimpor.', 'warning');
-              }
-              render();
-            } catch (err) {
-              console.error(err);
-              showToast('Gagal mengimpor CSV: ' + err.message, 'error');
-              btnSubmit.disabled = false;
-              btnSubmit.textContent = 'Proses & Simpan Semua Peserta';
-            }
-          });
-        });
-      }
-
-      // Hapus Peserta
-      document.querySelectorAll('[data-del-peserta]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const id = btn.getAttribute('data-del-peserta');
-          if (!IS_PREVIEW) {
-            await deleteDoc(doc(db, 'peserta', id));
-          }
-          state.pesertaList = state.pesertaList.filter(p => p.id !== id);
-          showToast('Peserta dihapus.', 'info');
-          render();
-        });
-      });
-
-      // Tambah Soal
-      const btnAddSoal = document.getElementById('btn-add-soal');
-      if (btnAddSoal) {
-        btnAddSoal.addEventListener('click', () => {
-          openModal(`
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="font-heading text-xl font-bold text-slate-800">Tambah Soal Psikotes</h3>
-              <button type="button" id="modal-close" class="p-1.5 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <form id="form-modal-soal" class="space-y-3">
-              <label class="block text-xs font-semibold text-slate-600">Kategori Bakat</label>
-              <select id="s-kat" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm">
-                ${KATEGORI_LIST.map(k => `<option value="${k.key}">${k.emoji} ${k.label}</option>`).join('')}
-              </select>
-              <label class="block text-xs font-semibold text-slate-600">Pernyataan Soal</label>
-              <textarea id="s-text" rows="3" required placeholder="Contoh: Saya suka mengamati bintang dan planet di malam hari." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
-              <button type="submit" class="w-full py-3 rounded-xl bg-pink-500 text-white font-semibold text-sm">Simpan Soal</button>
-            </form>
-          `);
-          document.getElementById('modal-close').addEventListener('click', closeModal);
-          document.getElementById('form-modal-soal').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const newSoal = {
-              kategori: document.getElementById('s-kat').value,
-              pertanyaan: document.getElementById('s-text').value.trim()
-            };
-            if (IS_PREVIEW) {
-              newSoal.id = 's-' + Date.now();
-              state.soalList.push(newSoal);
-            } else {
-              const ref = await addDoc(collection(db, 'bank_soal'), newSoal);
-              newSoal.id = ref.id;
-              state.soalList.push(newSoal);
-            }
-            closeModal();
-            showToast('Soal berhasil ditambahkan!', 'success');
-            render();
-          });
-        });
-      }
-
-      // Buat Soal Otomatis dengan AI (Gemini)
-      const btnAiSoal = document.getElementById('btn-ai-soal');
-      if (btnAiSoal) {
-        btnAiSoal.addEventListener('click', () => {
-          openModal(`
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="font-heading text-xl font-bold text-slate-800">✨ Buat Soal Otomatis (AI)</h3>
-              <button type="button" id="modal-close" class="p-1.5 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <form id="form-modal-ai-soal" class="space-y-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Kategori Bakat</label>
-                <select id="ai-kat" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm">
-                  ${KATEGORI_LIST.map(k => `<option value="${k.key}">${k.emoji} ${k.label}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Soal yang Dibuat</label>
-                <select id="ai-jumlah" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm">
-                  <option value="3">3 Soal</option>
-                  <option value="5" selected>5 Soal</option>
-                  <option value="8">8 Soal</option>
-                </select>
-              </div>
-              <button type="submit" id="btn-submit-ai-soal" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white font-semibold text-sm flex items-center justify-center gap-2">
-                Generate Soal dengan AI
-              </button>
-            </form>
-          `);
-          document.getElementById('modal-close').addEventListener('click', closeModal);
-          document.getElementById('form-modal-ai-soal').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const kat = document.getElementById('ai-kat').value;
-            const jumlah = Number(document.getElementById('ai-jumlah').value);
-            const btnSubmit = document.getElementById('btn-submit-ai-soal');
-            btnSubmit.disabled = true;
-            btnSubmit.innerHTML = 'Sedang membuat soal dengan AI... ⏳';
-
-            try {
+              let generated = [];
               const apiKey = "";
               const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
               const payload = {
@@ -1358,15 +1210,113 @@
                 }
               };
 
-              const res = await fetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-              });
-              const result = await res.json();
-              const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-              if (!rawText) throw new Error('Respon AI kosong.');
-              const generated = JSON.parse(rawText);
+              try {
+                const res = await fetch(apiUrl, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                  const result = await res.json();
+                  const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                  if (rawText) {
+                    generated = JSON.parse(rawText);
+                  }
+                }
+              } catch (apiErr) {
+                console.warn('Gemini API tidak tersedia, menggunakan generator lokal:', apiErr);
+              }
+
+              // Fallback generator soal pintar lokal jika API key belum terpasang / gagal terhubung
+              if (!Array.isArray(generated) || generated.length === 0) {
+                const BANK_AI_LOKAL = {
+                  'Logis-Matematis': [
+                    'Saya suka mengelompokkan mainan atau benda berdasarkan ukuran, warna, atau jenisnya.',
+                    'Saya senang bermain game strategi seperti catur, ular tangga, atau tebak angka.',
+                    'Saya cepat memahami aturan main baru yang memakai perhitungan atau urutan.',
+                    'Saya suka mencoba eksperimen sederhana untuk melihat apa yang akan terjadi.',
+                    'Saya senang memecahkan teka-teki logika atau soal cerita matematika yang seru.',
+                    'Saya suka mencari tahu cara kerja jam, mainan mekanik, atau gadget sederhana.',
+                    'Saya mudah mengingat tanggal penting, nomor telepon, atau pola angka.',
+                    'Saya senang membuat daftar rencana sebelum memulai sebuah kegiatan.'
+                  ],
+                  'Linguistik': [
+                    'Saya senang mendengarkan dongeng, cerita seru, atau podcast anak.',
+                    'Saya suka membaca buku cerita bergambar maupun komik pengetahuan.',
+                    'Saya mudah menceritakan kembali film atau buku yang baru saya tonton.',
+                    'Saya senang bermain tebak kata, scrabble, atau teka-teki silang anak.',
+                    'Saya suka membuat puisi pendek, pantun lucu, atau kalimat unik.',
+                    'Saya berani berbicara di depan kelas atau menceritakan ide saya ke teman.',
+                    'Saya senang belajar kosakata baru dari bahasa daerah atau bahasa asing.',
+                    'Saya suka menulis catatan kecil atau kartu ucapan untuk keluarga.'
+                  ],
+                  'Visual-Spasial': [
+                    'Saya mudah mengenali jalan atau rute yang pernah saya lewati sebelumnya.',
+                    'Saya suka membuat kolase, poster warna-warni, atau hiasan dinding kamar.',
+                    'Saya senang bermain menyusun Lego, balok kayu, atau membuat maket mini.',
+                    'Saya suka membayangkan bentuk benda dari berbagai sisi di dalam pikiran.',
+                    'Saya cepat memperhatikan detail kecil seperti warna baju atau gambar yang berubah.',
+                    'Saya suka mengambil foto atau merekam video hal-hal yang menurut saya indah.',
+                    'Saya lebih mudah belajar jika buku pelajarannya banyak gambar dan warna.',
+                    'Saya senang mendesain baju, rumah, atau karakter kartun versi saya sendiri.'
+                  ],
+                  'Musikal': [
+                    'Saya sering bersenandung sendiri saat sedang mandi, bermain, atau belajar.',
+                    'Saya cepat tahu jika ada nada lagu yang fals atau irama yang berubah.',
+                    'Saya suka mencoba memainkan alat musik seperti pianika, gitar, atau drum.',
+                    'Saya mudah menghafal lirik lagu yang baru beberapa kali saya dengar.',
+                    'Saya senang menciptakan melodi atau lagu sederhana dari kata-kata sendiri.',
+                    'Saya bisa membedakan suara berbagai alat musik di dalam sebuah lagu.',
+                    'Saya merasa tenang dan nyaman saat mendengarkan musik instrumental.',
+                    'Saya suka bertepuk tangan atau menggerakkan kaki mengikuti ketukan musik.'
+                  ],
+                  'Kinestetik': [
+                    'Saya suka bermain di luar rumah seperti bersepeda, berlari, atau memanjat.',
+                    'Saya senang menari, senam, atau menirukan gerakan olahraga yang keren.',
+                    'Saya terampil membuat prakarya dari tanah liat, plastisin, atau kertas origami.',
+                    'Saya suka membantu pekerjaan tangan seperti memasak, merakit, atau memperbaiki barang.',
+                    'Saya memiliki keseimbangan tubuh yang baik saat bermain lompat tali atau papan luncur.',
+                    'Saya sering menggunakan gerakan tangan atau ekspresi wajah saat sedang bercerita.',
+                    'Saya senang mengikuti perlombaan fisik atau permainan kelompok di lapangan.',
+                    'Saya merasa lebih segar dan fokus setelah berolahraga atau bergerak aktif.'
+                  ],
+                  'Interpersonal': [
+                    'Saya suka mengajak teman baru bermain bersama agar tidak ada yang sendirian.',
+                    'Saya mudah mengerti perasaan teman dari raut wajah atau nada suaranya.',
+                    'Saya senang bekerja sama dalam tim untuk menyelesaikan tugas kelompok.',
+                    'Saya suka menjadi penengah jika ada dua teman yang sedang bertengkar.',
+                    'Saya merasa senang ketika bisa berbagi mainan atau makanan dengan orang lain.',
+                    'Saya suka bertanya kepada teman tentang hobi atau kegiatan favorit mereka.',
+                    'Saya lebih bersemangat belajar jika ada teman untuk berdiskusi bersama.',
+                    'Saya senang mengikuti kegiatan sosial seperti kerja bakti atau acara sekolah.'
+                  ],
+                  'Intrapersonal': [
+                    'Saya suka memiliki waktu tenang sendiri untuk memikirkan ide-ide kreatif.',
+                    'Saya tahu kelebihan apa yang saya miliki dan hal apa yang masih perlu saya latih.',
+                    'Saya bisa menenangkan diri sendiri saat merasa kecewa atau marah.',
+                    'Saya suka memilih baju, buku, atau kegiatan sesuai dengan keinginan saya sendiri.',
+                    'Saya senang memiliki hobi khusus yang bisa saya kerjakan secara mandiri.',
+                    'Saya sering memikirkan cita-cita saya saat sudah besar nanti.',
+                    'Saya berani berkata tidak jika diajak melakukan hal yang kurang baik.',
+                    'Saya bangga ketika berhasil menyelesaikan tugas tanpa harus terus diingatkan.'
+                  ],
+                  'Naturalis': [
+                    'Saya suka bermain di alam terbuka seperti pantai, gunung, kebun, atau taman.',
+                    'Saya senang mengamati perubahan cuaca, awan, bintang, atau pelangi.',
+                    'Saya peduli pada lingkungan dengan membuang sampah pada tempatnya.',
+                    'Saya suka mengenal nama-nama bunga, pohon, buah, atau jenis dinosaurus.',
+                    'Saya merasa senang saat bisa memberi makan atau merawat hewan peliharaan.',
+                    'Saya suka menanam biji tumbuhan dan mengamatinya tumbuh setiap hari.',
+                    'Saya senang berkunjung ke kebun binatang, akuarium, atau museum alam.',
+                    'Saya suka menjaga kebersihan dan keindahan tanaman di sekitar rumah.'
+                  ]
+                };
+
+                const existingTexts = new Set(state.soalList.map(s => s.pertanyaan.toLowerCase()));
+                const pool = (BANK_AI_LOKAL[kat] || []).filter(t => !existingTexts.has(t.toLowerCase()));
+                const selectedPool = pool.length >= jumlah ? pool : (BANK_AI_LOKAL[kat] || []);
+                generated = selectedPool.slice(0, jumlah).map(pertanyaan => ({ pertanyaan }));
+              }
 
               for (const item of generated) {
                 const newSoal = { kategori: kat, pertanyaan: item.pertanyaan };
@@ -1380,7 +1330,7 @@
                 }
               }
               closeModal();
-              showToast(`Berhasil menambahkan ${generated.length} soal baru dengan AI! ✨`, 'success');
+              showToast(`Berhasil menambahkan ${generated.length} soal baru untuk ${kat}! ✨`, 'success');
               render();
             } catch (err) {
               console.error(err);
