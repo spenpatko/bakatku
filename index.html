@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BakatKu — Deteksi Bakat & Talenta Anak</title>
+
+  <!-- PWA Manifest Data URI -->
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22BakatKu%20-%20Deteksi%20Bakat%20%26%20Talenta%20Anak%22%2C%22short_name%22%3A%22BakatKu%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F8FAFC%22%2C%22theme_color%22%3A%22%236366F1%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%253E%253Crect%20width%3D'100'%20height%3D'100'%20rx%3D'25'%20fill%3D'%25236366F1'%2F%253E%253Ctext%20x%3D'50'%2525'%20y%3D'58'%2525'%20font-size%3D'55'%20text-anchor%3D'middle'%20fill%3D'white'%253E%25E2%25AD%2590%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+  <meta name="theme-color" content="#6366F1" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka (Heading) & Inter (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js untuk Grafik Radar & Batang Bakat -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --font-heading: 'Fredoka', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.08), transparent 35%),
+        radial-gradient(circle at 90% 15%, rgba(236, 72, 153, 0.08), transparent 35%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08), transparent 40%),
+        #F8FAFC;
+      color: #1E293B;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Full page overlay agar menutupi elemen bawaan Blogger */
+    #app-root {
+      position: relative;
+      z-index: 9990;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .font-heading {
+      font-family: var(--font-heading);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.08);
+    }
+
+    .nav-active {
+      background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+      color: #FFFFFF !important;
+      box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.55);
+    }
+
+    .option-card {
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .option-card:hover {
+      transform: translateY(-2px);
+    }
+    .option-card.selected {
+      background: linear-gradient(135deg, #EEF2FF 0%, #FDF2F8 100%);
+      border-color: #6366F1;
+      box-shadow: 0 6px 18px -6px rgba(99, 102, 241, 0.35);
+      transform: scale(1.01);
+    }
+
+    /* Print styling untuk Unduh Laporan PDF Rapi */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .page-break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+
+    /* Animasi toast */
+    @keyframes slideUp {
+      from { transform: translate(-50%, 24px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-anim {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+
+    /* Custom scrollbar halus */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  </style>
+</head>
+<body>
+  <div id="app-root">
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[10050] pointer-events-none flex flex-col gap-2 items-center w-[92%] max-w-md no-print"></div>
+
+    <!-- Custom Modal Container (Pengganti alert/confirm) -->
+    <div id="modal-container" class="fixed inset-0 z-[10040] hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 no-print"></div>
+
+    <!-- Konten Utama Akan Dirender Di Sini -->
+    <div id="view-root" class="min-h-screen"></div>
+  </div>
+
+  <!-- Firebase & Main App Module -->
+  <script type="module">
+    // =========================================================================
+    // KONFIGURASI APLIKASI (SAKLAR DEPLOYMENT)
+    // =========================================================================
+    const IS_PREVIEW = true; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+
+    // PASTE FIREBASE CONFIG ANDA DI SINI
+    const firebaseConfig = {
+      apiKey: "API_KEY_ANDA",
+      authDomain: "PROJECT_ID.firebaseapp.com",
+      projectId: "PROJECT_ID",
+      storageBucket: "PROJECT_ID.appspot.com",
+      messagingSenderId: "SENDER_ID",
+      appId: "APP_ID"
+    };
+
+    // Import Firebase Modular SDK (hanya dijalankan saat IS_PREVIEW === false)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      addDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      query,
+      where
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // REGISTRASI SERVICE WORKER DINAMIS (PWA 1 FILE via BLOB)
+    // =========================================================================
+    if ('serviceWorker' in navigator && !IS_PREVIEW) {
+      const swCode = `
+        const CACHE_NAME = 'bakatku-v1';
+        self.addEventListener('install', (e) => {
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', (e) => {
+          e.waitUntil(clients.claim());
+        });
+        self.addEventListener('fetch', (e) => {
+          e.respondWith(
+            fetch(e.request).catch(() => caches.match(e.request))
+          );
+        });
+      `;
+      try {
+        const blob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      } catch (err) {
+        console.warn('SW register skipped:', err);
+      }
+    }
+
+    // =========================================================================
+    // INISIALISASI FIREBASE (STRICT DUAL-MODE)
+    // =========================================================================
+    let app = null;
+    let auth = null;
+    let db = null;
+
+    if (!IS_PREVIEW) {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    }
+
+    // =========================================================================
+    // KAMUS KATEGORI BAKAT (MULTIPLE INTELLIGENCES & GAYA BELAJAR)
+    // =========================================================================
+    const KATEGORI_LIST = [
+      { key: 'Logis-Matematis', label: 'Logis-Matematis', color: '#F59E0B', bg: 'bg-amber-100', text: 'text-amber-700', emoji: '🧩', desc: 'Cerdas dalam berhitung, pola, logika, dan pemecahan masalah.', saran: 'Klub Robotik, Coding Anak, Olimpiade Matematika, Catur, Eksperimen Sains.' },
+      { key: 'Linguistik', label: 'Linguistik (Bahasa)', color: '#06B6D4', bg: 'bg-cyan-100', text: 'text-cyan-700', emoji: '📚', desc: 'Mahir bercerita, membaca, menulis, dan cepat menguasai kosakata baru.', saran: 'Klub Jurnalistik, Storytelling, Pidato/Public Speaking, Bahasa Asing, Menulis Kreatif.' },
+      { key: 'Visual-Spasial', label: 'Visual-Spasial', color: '#EC4899', bg: 'bg-pink-100', text: 'text-pink-700', emoji: '🎨', desc: 'Peka terhadap warna, gambar, ruang, desain, dan imajinasi visual.', saran: 'Menggambar & Melukis, Desain Grafis Anak, Origami, Arsitektur Mini/Lego, Fotografi.' },
+      { key: 'Musikal', label: 'Musikal', color: '#8B5CF6', bg: 'bg-violet-100', text: 'text-violet-700', emoji: '🎵', desc: 'Senang bernyanyi, peka nada/irama, dan mudah belajar lewat musik.', saran: 'Les Alat Musik (Piano/Gitar/Biola), Paduan Suara, Tari Berirama, Membuat Lagu.' },
+      { key: 'Kinestetik', label: 'Kinestetik (Gerak)', color: '#10B981', bg: 'bg-emerald-100', text: 'text-emerald-700', emoji: '⚽', desc: 'Aktif bergerak, terampil menggunakan tangan, dan kuat dalam koordinasi tubuh.', saran: 'Olahraga (Futsal/Renang/Bulu Tangkis), Bela Diri, Tari, Prakarya/Kerajinan Tangan.' },
+      { key: 'Interpersonal', label: 'Interpersonal (Sosial)', color: '#3B82F6', bg: 'bg-blue-100', text: 'text-blue-700', emoji: '🤝', desc: 'Mudah bergaul, empati tinggi, suka bekerja sama dan memimpin teman.', saran: 'Pramuka, Organisasi Sekolah, Teater/Drama, Kerja Kelompok & Proyek Sosial.' },
+      { key: 'Intrapersonal', label: 'Intrapersonal (Reflektif)', color: '#6366F1', bg: 'bg-indigo-100', text: 'text-indigo-700', emoji: '🧘', desc: 'Mandiri, memahami perasaan sendiri, dan suka merenung/menetapkan target.', saran: 'Menulis Jurnal Harian, Proyek Mandiri, Membaca Biografi, Mindfulness.' },
+      { key: 'Naturalis', label: 'Naturalis (Alam)', color: '#84CC16', bg: 'bg-lime-100', text: 'text-lime-700', emoji: '🌿', desc: 'Cinta lingkungan, tumbuhan, hewan, dan senang mengamati fenomena alam.', saran: 'Berkebun, Pecinta Alam Junior, Eksperimen Biologi, Merawat Hewan Peliharaan.' }
+    ];
+
+    const GAYA_BELAJAR_MAP = {
+      'Visual-Spasial': 'Visual (Belajar lewat gambar, warna, mind-map & video)',
+      'Linguistik': 'Auditori-Verbal (Belajar lewat mendengar, diskusi & cerita)',
+      'Musikal': 'Auditori (Belajar lewat irama, suara & penjelasan lisan)',
+      'Kinestetik': 'Kinestetik (Belajar lewat praktik langsung, gerak & permainan)',
+      'Logis-Matematis': 'Visual-Logis (Belajar lewat bagan, pola & eksperimen terstruktur)',
+      'Interpersonal': 'Sosial-Auditori (Belajar lewat diskusi kelompok & kolaborasi)',
+      'Intrapersonal': 'Mandiri-Reflektif (Belajar tenang secara mandiri & catatan pribadi)',
+      'Naturalis': 'Kinestetik-Alam (Belajar di luar ruang & pengamatan nyata)'
+    };
+
+    // =========================================================================
+    // STATE APLIKASI (IN-MEMORY)
+    // =========================================================================
+    const state = {
+      role: null, // null | 'admin' | 'peserta'
+      currentUser: null, // objek admin atau peserta
+      activeTab: 'dashboard', // admin: dashboard | peserta | soal | hasil | pengaturan ; peserta: beranda | tes | laporan
+      isLoading: false,
+      activeChart: null,
+
+      // Koleksi data
+      settings: {
+        namaLembaga: 'BakatKu Kids Center',
+        logoBase64: '',
+        waProvider: 'direct', // 'direct' | 'fonnte'
+        waApiKey: '',
+        waTemplatePesan: 'Halo Ayah/Bunda {namaOrtu}, hasil Tes Bakat & Talenta ananda *{namaAnak}* telah selesai! Bakat dominan: *{bakatDominan}* dengan gaya belajar *{gayaBelajar}*. Rekomendasi kegiatan: {rekomendasi}. Terima kasih telah mempercayakan kepada {namaLembaga}.'
+      },
+      pesertaList: [],
+      soalList: [],
+      hasilList: [],
+
+      // State sementara saat mengerjakan tes
+      tesAnswers: {}, // { soalId: skor (1-4) }
+      tesIndex: 0,
+      selectedHasil: null // untuk modal detail / cetak laporan
+    };
+
+    // =========================================================================
+    // DATA DUMMY HANYA UNTUK MODE PREVIEW (MAKSIMAL 1-2 DATA PER KOLEKSI)
+    // =========================================================================
+    if (IS_PREVIEW) {
+      state.pesertaList = [
+        {
+          id: 'p-demo-1',
+          username: 'budi01',
+          password: '123',
+          namaAnak: 'Budi Santoso',
+          usia: 9,
+          kelas: '3 SD',
+          namaOrtu: 'Ibu Sari',
+          noWaOrtu: '081234567890',
+          statusTes: 'Selesai',
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'p-demo-2',
+          username: 'citra02',
+          password: '123',
+          namaAnak: 'Citra Lestari',
+          usia: 8,
+          kelas: '2 SD',
+          namaOrtu: 'Bapak Andi',
+          noWaOrtu: '089876543210',
+          statusTes: 'Belum Tes',
+          createdAt: new Date().toISOString()
+        }
+      ];
+
+      state.soalList = [
+        { id: 's-demo-1', pertanyaan: 'Saya sangat senang bermain teka-teki, puzzle, atau menghitung benda di sekitar saya.', kategori: 'Logis-Matematis' },
+        { id: 's-demo-2', pertanyaan: 'Saya suka menggambar, mewarnai, atau membuat bentuk kreatif dari balok/kertas.', kategori: 'Visual-Spasial' },
+        { id: 's-demo-3', pertanyaan: 'Saya suka bercerita kepada teman atau keluarga tentang pengalaman seru saya.', kategori: 'Linguistik' },
+        { id: 's-demo-4', pertanyaan: 'Saya sering ikut bernyanyi atau mengetuk meja mengikuti irama lagu.', kategori: 'Musikal' },
+        { id: 's-demo-5', pertanyaan: 'Saya suka olahraga, berlari, menari, atau membuat kerajinan tangan langsung.', kategori: 'Kinestetik' },
+        { id: 's-demo-6', pertanyaan: 'Saya mudah punya teman baru dan senang bermain bersama dalam kelompok.', kategori: 'Interpersonal' },
+        { id: 's-demo-7', pertanyaan: 'Saya suka melakukan kegiatan tenang sendirian seperti membaca atau menggambar.', kategori: 'Intrapersonal' },
+        { id: 's-demo-8', pertanyaan: 'Saya senang merawat tanaman, mengamati serangga, atau bermain di taman.', kategori: 'Naturalis' },
+        { id: 's-demo-9', pertanyaan: 'Saya suka bertanya "kenapa" atau "bagaimana cara kerjanya" tentang suatu benda.', kategori: 'Logis-Matematis' },
+        { id: 's-demo-10', pertanyaan: 'Saya mudah mengingat pola, angka, atau urutan langkah dalam sebuah permainan.', kategori: 'Logis-Matematis' },
+        { id: 's-demo-11', pertanyaan: 'Saya senang membayangkan gambar atau cerita di dalam pikiran saya saat mendengar dongeng.', kategori: 'Visual-Spasial' },
+        { id: 's-demo-12', pertanyaan: 'Saya suka merapikan kamar atau menata mainan berdasarkan warna dan bentuknya.', kategori: 'Visual-Spasial' },
+        { id: 's-demo-13', pertanyaan: 'Saya cepat menghafal kata-kata baru, pantun, atau dialog dari film kesukaan saya.', kategori: 'Linguistik' },
+        { id: 's-demo-14', pertanyaan: 'Saya senang menulis cerita pendek, diary, atau pesan lucu untuk keluarga.', kategori: 'Linguistik' },
+        { id: 's-demo-15', pertanyaan: 'Saya mudah mengenali suara alat musik atau nada lagu meskipun baru sekali mendengarnya.', kategori: 'Musikal' },
+        { id: 's-demo-16', pertanyaan: 'Saya merasa lebih semangat belajar atau bermain sambil mendengarkan musik.', kategori: 'Musikal' },
+        { id: 's-demo-17', pertanyaan: 'Saya lebih cepat paham sesuatu jika langsung mempraktikkannya dengan tangan sendiri.', kategori: 'Kinestetik' },
+        { id: 's-demo-18', pertanyaan: 'Saya sulit duduk diam terlalu lama dan suka aktif bergerak saat beraktivitas.', kategori: 'Kinestetik' },
+        { id: 's-demo-19', pertanyaan: 'Saya senang membantu teman yang sedang kesusahan atau merasa sedih.', kategori: 'Interpersonal' },
+        { id: 's-demo-20', pertanyaan: 'Saya sering dipercaya menjadi ketua kelompok atau pemimpin saat bermain.', kategori: 'Interpersonal' },
+        { id: 's-demo-21', pertanyaan: 'Saya tahu hal apa yang membuat saya senang, marah, atau bersemangat.', kategori: 'Intrapersonal' },
+        { id: 's-demo-22', pertanyaan: 'Saya suka mempunyai target sendiri dan bangga saat berhasil menyelesaikannya.', kategori: 'Intrapersonal' },
+        { id: 's-demo-23', pertanyaan: 'Saya suka memelihara hewan atau melihat buku/video tentang kehidupan satwa.', kategori: 'Naturalis' },
+        { id: 's-demo-24', pertanyaan: 'Saya senang mengumpulkan batu unik, daun kering, atau kerang saat jalan-jalan.', kategori: 'Naturalis' }
+      ];
+
+      state.hasilList = [
+        {
+          id: 'h-demo-1',
+          pesertaId: 'p-demo-1',
+          namaAnak: 'Budi Santoso',
+          usia: 9,
+          kelas: '3 SD',
+          namaOrtu: 'Ibu Sari',
+          noWaOrtu: '081234567890',
+          skorPerKategori: {
+            'Logis-Matematis': 95,
+            'Visual-Spasial': 85,
+            'Linguistik': 70,
+            'Musikal': 60,
+            'Kinestetik': 75,
+            'Interpersonal': 68,
+            'Intrapersonal': 72,
+            'Naturalis': 64
+          },
+          bakatDominan: 'Logis-Matematis',
+          gayaBelajar: 'Visual-Logis (Belajar lewat bagan, pola & eksperimen terstruktur)',
+          rekomendasiBelajar: 'Klub Robotik, Coding Anak, Olimpiade Matematika, Catur, Eksperimen Sains.',
+          tanggalTes: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+          statusKirimWa: 'Belum Terkirim'
+        }
+      ];
+    }
+
+    // =========================================================================
+    // HELPER UI: TOAST, MODAL, & ICON
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-indigo-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-anim px-4 py-3 rounded-2xl shadow-xl text-sm font-semibold flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(10px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function openModal(htmlContent, maxWidthClass = 'max-w-lg') {
+      const container = document.getElementById('modal-container');
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto p-6 relative">
+          ${htmlContent}
+        </div>
+      `;
+      container.classList.remove('hidden');
+      container.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const container = document.getElementById('modal-container');
+      container.classList.add('hidden');
+      container.classList.remove('flex');
+      container.innerHTML = '';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatWaNumber(num) {
+      let clean = String(num || '').replace(/\D/g, '');
+      if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+      if (!clean.startsWith('62') && clean.length > 0) clean = '62' + clean;
+      return clean;
+    }
+
+    function getLogoHtml(sizeClass = 'w-10 h-10') {
+      if (state.settings.logoBase64) {
+        return `<img src="${state.settings.logoBase64}" alt="Logo" class="${sizeClass} rounded-2xl object-cover bg-white border border-slate-200 shadow-sm" />`;
+      }
+      return `<div class="${sizeClass} rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white text-xl shadow-md">⭐</div>`;
+    }
+
+    // =========================================================================
+    // OPERASI FIRESTORE (PRODUKSI MURNI SAAT IS_PREVIEW === false)
+    // =========================================================================
+    async function loadAllDataFromFirestore() {
+      if (IS_PREVIEW) return;
+      state.isLoading = true;
+      try {
+        // Load settings
+        const settingsSnap = await getDoc(doc(db, 'settings', 'app_config'));
+        if (settingsSnap.exists()) {
+          state.settings = { ...state.settings, ...settingsSnap.data() };
+        }
+
+        // Load bank_soal
+        const soalSnap = await getDocs(collection(db, 'bank_soal'));
+        state.soalList = soalSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        if (state.role === 'admin') {
+          const pesertaSnap = await getDocs(collection(db, 'peserta'));
+          state.pesertaList = pesertaSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+          const hasilSnap = await getDocs(collection(db, 'hasil_tes'));
+          state.hasilList = hasilSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        } else if (state.role === 'peserta' && state.currentUser) {
+          const qHasil = query(collection(db, 'hasil_tes'), where('pesertaId', '==', state.currentUser.id));
+          const hasilSnap = await getDocs(qHasil);
+          state.hasilList = hasilSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
+      } catch (err) {
+        console.error('Firestore load error:', err);
+        showToast('Gagal memuat data dari Firestore: ' + err.message, 'error');
+      } finally {
+        state.isLoading = false;
+      }
+    }
+
+    // =========================================================================
+    // RENDER UTAMA
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('view-root');
+      if (state.activeChart) {
+        state.activeChart.destroy();
+        state.activeChart = null;
+      }
+
+      if (!state.role) {
+        root.innerHTML = renderLoginView();
+        lucide.createIcons();
+        bindLoginEvents();
+        return;
+      }
+
+      if (state.role === 'admin') {
+        root.innerHTML = renderAppShell(getAdminNavItems(), renderAdminContent());
+        lucide.createIcons();
+        bindAdminEvents();
+      } else {
+        root.innerHTML = renderAppShell(getPesertaNavItems(), renderPesertaContent());
+        lucide.createIcons();
+        bindPesertaEvents();
+      }
+    }
+
+    // =========================================================================
+    // HALAMAN LOGIN (HYBRID: ADMIN AUTH & PESERTA FIRESTORE)
+    // =========================================================================
+    function renderLoginView() {
+      return `
+        <div class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+          ${IS_PREVIEW ? `
+            <div class="mb-5 px-4 py-2 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-xs font-semibold flex items-center gap-2 shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              MODE PREVIEW AKTIF (Data Sementara di Memori — Tanpa Koneksi Firebase)
+            </div>
+          ` : ''}
+
+          <div class="glass-card rounded-3xl p-6 sm:p-8 w-full max-w-md">
+            <div class="flex flex-col items-center text-center mb-6">
+              ${getLogoHtml('w-16 h-16 mb-3')}
+              <h1 class="font-heading text-2xl sm:text-3xl font-bold text-slate-800">${escapeHtml(state.settings.namaLembaga)}</h1>
+              <p class="text-sm text-slate-500 mt-1">Deteksi Bakat & Talenta Anak Modern & Ceria</p>
+            </div>
+
+            <!-- Tab Pilih Role -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl mb-6">
+              <button type="button" id="tab-role-peserta" class="py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm">
+                Peserta / Anak
+              </button>
+              <button type="button" id="tab-role-admin" class="py-2.5 px-3 rounded-xl text-sm font-semibold transition-all text-slate-500">
+                Admin / Guru
+              </button>
+            </div>
+
+            <!-- Form Peserta -->
+            <form id="form-login-peserta" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Username / ID Peserta</label>
+                <input type="text" id="login-username" required placeholder="Contoh: budi01"
+                  class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
+                <input type="password" id="login-password-peserta" required placeholder="Masukkan password"
+                  class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm" />
+              </div>
+              <button type="submit" class="w-full py-3.5 rounded-2xl font-heading font-semibold text-white bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-95 shadow-lg shadow-indigo-200 transition-all">
+                Masuk & Mulai Tes 🚀
+              </button>
+              ${IS_PREVIEW ? `
+                <div class="mt-3 p-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-700">
+                  <strong>Info Demo Peserta:</strong><br/>
+                  • Username: <code>budi01</code> | Pass: <code>123</code> (Sudah Tes)<br/>
+                  • Username: <code>citra02</code> | Pass: <code>123</code> (Belum Tes)
+                </div>
+              ` : ''}
+            </form>
+
+            <!-- Form Admin -->
+            <form id="form-login-admin" class="space-y-4 hidden">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Admin</label>
+                <input type="email" id="login-email-admin" required placeholder="admin@lembaga.com"
+                  class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password Admin</label>
+                <input type="password" id="login-password-admin" required placeholder="Masukkan password"
+                  class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm" />
+              </div>
+              <button type="submit" class="w-full py-3.5 rounded-2xl font-heading font-semibold text-white bg-gradient-to-r from-slate-800 to-indigo-700 hover:opacity-95 shadow-lg transition-all">
+                Masuk Panel Admin 🔐
+              </button>
+              ${IS_PREVIEW ? `
+                <div class="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                  <strong>Info Demo Admin:</strong><br/>
+                  • Email: <code>admin@bakatku.id</code> | Pass: <code>admin123</code>
+                </div>
+              ` : ''}
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindLoginEvents() {
+      const btnPeserta = document.getElementById('tab-role-peserta');
+      const btnAdmin = document.getElementById('tab-role-admin');
+      const formPeserta = document.getElementById('form-login-peserta');
+      const formAdmin = document.getElementById('form-login-admin');
+
+      btnPeserta.addEventListener('click', () => {
+        btnPeserta.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+        btnAdmin.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition-all text-slate-500';
+        formPeserta.classList.remove('hidden');
+        formAdmin.classList.add('hidden');
+      });
+
+      btnAdmin.addEventListener('click', () => {
+        btnAdmin.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+        btnPeserta.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition-all text-slate-500';
+        formAdmin.classList.remove('hidden');
+        formPeserta.classList.add('hidden');
+      });
+
+      formPeserta.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('login-username').value.trim();
+        const password = document.getElementById('login-password-peserta').value.trim();
+
+        if (IS_PREVIEW) {
+          const found = state.pesertaList.find(p => p.username === username && p.password === password);
+          if (!found) {
+            showToast('Username atau password peserta tidak cocok.', 'error');
+            return;
+          }
+          state.role = 'peserta';
+          state.currentUser = found;
+          state.activeTab = 'beranda';
+          showToast(`Selamat datang, ${found.namaAnak}! 🎉`, 'success');
+          render();
+          return;
+        }
+
+        // Produksi: validasi langsung ke Firestore
+        try {
+          const q = query(collection(db, 'peserta'), where('username', '==', username), where('password', '==', password));
+          const snap = await getDocs(q);
+          if (snap.empty) {
+            showToast('Username atau password tidak ditemukan.', 'error');
+            return;
+          }
+          const docData = snap.docs[0];
+          state.role = 'peserta';
+          state.currentUser = { id: docData.id, ...docData.data() };
+          state.activeTab = 'beranda';
+          await loadAllDataFromFirestore();
+          showToast(`Selamat datang, ${state.currentUser.namaAnak}! 🎉`, 'success');
+          render();
+        } catch (err) {
+          showToast('Gagal login peserta: ' + err.message, 'error');
+        }
+      });
+
+      formAdmin.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('login-email-admin').value.trim();
+        const password = document.getElementById('login-password-admin').value.trim();
+
+        if (IS_PREVIEW) {
+          if (email === 'admin@bakatku.id' && password === 'admin123') {
+            state.role = 'admin';
+            state.currentUser = { email, name: 'Admin Demo' };
+            state.activeTab = 'dashboard';
+            showToast('Berhasil masuk sebagai Admin (Mode Preview)', 'success');
+            render();
+          } else {
+            showToast('Gunakan admin@bakatku.id / admin123 untuk preview.', 'error');
+          }
+          return;
+        }
+
+        // Produksi: Firebase Auth murni
+        try {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          state.role = 'admin';
+          state.currentUser = { uid: cred.user.uid, email: cred.user.email, name: cred.user.email };
+          state.activeTab = 'dashboard';
+          await loadAllDataFromFirestore();
+          showToast('Berhasil masuk Panel Admin!', 'success');
+          render();
+        } catch (err) {
+          showToast('Login Admin gagal: Email atau password salah.', 'error');
+        }
+      });
+    }
+
+    // =========================================================================
+    // APP SHELL RESPONSIF (SIDEBAR DESKTOP + BOTTOM NAV MOBILE)
+    // =========================================================================
+    function getAdminNavItems() {
+      return [
+        { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+        { id: 'peserta', label: 'Peserta', icon: 'users' },
+        { id: 'soal', label: 'Bank Soal', icon: 'list-checks' },
+        { id: 'hasil', label: 'Hasil Tes', icon: 'award' },
+        { id: 'pengaturan', label: 'Pengaturan', icon: 'settings' }
+      ];
+    }
+
+    function getPesertaNavItems() {
+      return [
+        { id: 'beranda', label: 'Beranda', icon: 'home' },
+        { id: 'tes', label: 'Mulai Tes', icon: 'sparkles' },
+        { id: 'laporan', label: 'Laporan Saya', icon: 'file-text' }
+      ];
+    }
+
+    function renderAppShell(navItems, mainContentHtml) {
+      return `
+        <div class="min-h-screen flex flex-col md:flex-row">
+          <!-- Fixed Sidebar Desktop/Laptop -->
+          <aside class="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 bg-white/90 backdrop-blur-xl border-r border-slate-200 p-5 z-40 no-print">
+            <div class="flex items-center gap-3 mb-8">
+              ${getLogoHtml('w-11 h-11 shrink-0')}
+              <div class="overflow-hidden">
+                <h2 class="font-heading font-bold text-slate-800 text-lg leading-tight truncate">${escapeHtml(state.settings.namaLembaga)}</h2>
+                <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
+                  ${state.role === 'admin' ? 'Panel Admin' : 'Ruang Peserta'}
+                </span>
+              </div>
+            </div>
+
+            <nav class="flex-1 space-y-2">
+              ${navItems.map(item => `
+                <button type="button" data-nav="${item.id}" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${state.activeTab === item.id ? 'nav-active' : 'text-slate-600 hover:bg-slate-100'}">
+                  <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+                  <span>${item.label}</span>
+                </button>
+              `).join('')}
+            </nav>
+
+            <div class="pt-4 border-t border-slate-100">
+              ${IS_PREVIEW ? `<div class="mb-3 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-[11px] font-semibold text-center">Mode Preview Aktif</div>` : ''}
+              <button type="button" id="btn-logout-desktop" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                Keluar
+              </button>
+            </div>
+          </aside>
+
+          <!-- Main Content Area -->
+          <main class="flex-1 md:ml-64 pb-24 md:pb-8 min-h-screen">
+            <!-- Mobile Header -->
+            <header class="md:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between no-print">
+              <div class="flex items-center gap-2.5 overflow-hidden">
+                ${getLogoHtml('w-9 h-9 shrink-0')}
+                <div class="truncate">
+                  <h2 class="font-heading font-bold text-slate-800 text-base truncate leading-tight">${escapeHtml(state.settings.namaLembaga)}</h2>
+                  <p class="text-[11px] text-slate-500">${state.role === 'admin' ? 'Admin' : escapeHtml(state.currentUser?.namaAnak || '')}</p>
+                </div>
+              </div>
+              <button type="button" id="btn-logout-mobile" class="p-2 rounded-xl bg-rose-50 text-rose-600" title="Keluar">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+              </button>
+            </header>
+
+            <div class="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
+              ${mainContentHtml}
+            </div>
+          </main>
+
+          <!-- Floating Bottom Navigation Bar (Mobile) -->
+          <nav class="md:hidden fixed bottom-3 left-3 right-3 z-40 bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl rounded-3xl px-2 py-2 flex items-center justify-around no-print">
+            ${navItems.map(item => `
+              <button type="button" data-nav="${item.id}" class="nav-btn flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-2xl text-[11px] font-semibold transition-all ${state.activeTab === item.id ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500'}">
+                <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+                <span>${item.label}</span>
+              </button>
+            `).join('')}
+          </nav>
+        </div>
+      `;
+    }
+
+    function bindCommonNavEvents() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.getAttribute('data-nav');
+          render();
+        });
+      });
+
+      const doLogout = async () => {
+        if (!IS_PREVIEW && state.role === 'admin') {
+          await signOut(auth).catch(() => {});
+        }
+        state.role = null;
+        state.currentUser = null;
+        state.tesAnswers = {};
+        state.tesIndex = 0;
+        showToast('Anda telah keluar.', 'info');
+        render();
+      };
+
+      const btnDesk = document.getElementById('btn-logout-desktop');
+      const btnMob = document.getElementById('btn-logout-mobile');
+      if (btnDesk) btnDesk.addEventListener('click', doLogout);
+      if (btnMob) btnMob.addEventListener('click', doLogout);
+    }
+
+    // =========================================================================
+    // KONTEN PANEL ADMIN
+    // =========================================================================
+    function renderAdminContent() {
+      switch (state.activeTab) {
+        case 'dashboard': return renderAdminDashboard();
+        case 'peserta': return renderAdminPeserta();
+        case 'soal': return renderAdminSoal();
+        case 'hasil': return renderAdminHasil();
+        case 'pengaturan': return renderAdminPengaturan();
+        default: return renderAdminDashboard();
+      }
+    }
+
+    function renderAdminDashboard() {
+      const totalPeserta = state.pesertaList.length;
+      const totalSelesai = state.hasilList.length;
+      const totalSoal = state.soalList.length;
+      const totalBelum = Math.max(0, totalPeserta - totalSelesai);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h1 class="font-heading text-2xl sm:text-3xl font-bold text-slate-800">Halo, Admin! 👋</h1>
+              <p class="text-sm text-slate-500">Ringkasan data bakat & talenta anak di ${escapeHtml(state.settings.namaLembaga)}.</p>
+            </div>
+          </div>
+
+          <!-- KPI Bento Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="glass-card rounded-3xl p-5 border-l-4 border-l-indigo-500">
+              <p class="text-xs font-semibold text-slate-500">Total Peserta</p>
+              <p class="font-heading text-3xl font-bold text-indigo-600 mt-1">${totalPeserta}</p>
+            </div>
+            <div class="glass-card rounded-3xl p-5 border-l-4 border-l-emerald-500">
+              <p class="text-xs font-semibold text-slate-500">Tes Selesai</p>
+              <p class="font-heading text-3xl font-bold text-emerald-600 mt-1">${totalSelesai}</p>
+            </div>
+            <div class="glass-card rounded-3xl p-5 border-l-4 border-l-amber-500">
+              <p class="text-xs font-semibold text-slate-500">Belum Tes</p>
+              <p class="font-heading text-3xl font-bold text-amber-500 mt-1">${totalBelum}</p>
+            </div>
+            <div class="glass-card rounded-3xl p-5 border-l-4 border-l-pink-500">
+              <p class="text-xs font-semibold text-slate-500">Bank Soal</p>
+              <p class="font-heading text-3xl font-bold text-pink-500 mt-1">${totalSoal}</p>
+            </div>
+          </div>
+
+          <!-- Chart Distribusi Bakat Dominan -->
+          <div class="glass-card rounded-3xl p-6">
+            <h3 class="font-heading text-lg font-bold text-slate-800 mb-4">Distribusi Bakat Dominan Peserta</h3>
+            ${totalSelesai === 0 ? `
+              <div class="py-12 text-center text-slate-400 text-sm">Belum ada data hasil tes untuk ditampilkan.</div>
+            ` : `
+              <div class="h-72 w-full">
+                <canvas id="dashboard-bar-chart"></canvas>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminPeserta() {
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="font-heading text-2xl font-bold text-slate-800">Kelola Data Peserta</h1>
+              <p class="text-sm text-slate-500">Buat akun login untuk anak dan simpan nomor WhatsApp orang tua.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-import-peserta" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-semibold shadow-lg hover:opacity-95 flex items-center justify-center gap-2">
+                <i data-lucide="upload" class="w-4 h-4"></i> Unggah CSV Kolektif
+              </button>
+              <button type="button" id="btn-add-peserta" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-sm font-semibold shadow-lg hover:opacity-95 flex items-center justify-center gap-2">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Peserta
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-3xl overflow-hidden">
+            ${state.pesertaList.length === 0 ? `
+              <div class="p-10 text-center text-slate-400 text-sm">Belum ada data peserta. Klik "Tambah Peserta" untuk memulai.</div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
+                    <tr>
+                      <th class="px-5 py-4">Nama Anak</th>
+                      <th class="px-5 py-4">Akun Login</th>
+                      <th class="px-5 py-4">Orang Tua & WA</th>
+                      <th class="px-5 py-4">Status</th>
+                      <th class="px-5 py-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.pesertaList.map(p => `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="px-5 py-4">
+                          <div class="font-semibold text-slate-800">${escapeHtml(p.namaAnak)}</div>
+                          <div class="text-xs text-slate-500">${escapeHtml(p.kelas)} • ${escapeHtml(p.usia)} Thn</div>
+                        </td>
+                        <td class="px-5 py-4">
+                          <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-mono text-xs">${escapeHtml(p.username)}</span>
+                        </td>
+                        <td class="px-5 py-4">
+                          <div class="text-slate-700">${escapeHtml(p.namaOrtu)}</div>
+                          <div class="text-xs text-emerald-600 font-medium">${escapeHtml(p.noWaOrtu)}</div>
+                        </td>
+                        <td class="px-5 py-4">
+                          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${p.statusTes === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                            ${escapeHtml(p.statusTes || 'Belum Tes')}
+                          </span>
+                        </td>
+                        <td class="px-5 py-4 text-right">
+                          <button type="button" data-del-peserta="${p.id}" class="p-2 rounded-xl text-rose-500 hover:bg-rose-50" title="Hapus">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminSoal() {
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="font-heading text-2xl font-bold text-slate-800">Bank Soal Psikotes</h1>
+              <p class="text-sm text-slate-500">Kelola pernyataan berbasis 8 kecerdasan majemuk (Multiple Intelligences).</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-ai-soal" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-sm font-semibold shadow-lg hover:opacity-95 flex items-center justify-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Buat Soal AI
+              </button>
+              <button type="button" id="btn-add-soal" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-semibold shadow-lg hover:opacity-95 flex items-center justify-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Soal
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.soalList.length === 0 ? `
+              <div class="col-span-full glass-card rounded-3xl p-10 text-center text-slate-400 text-sm">Belum ada soal di bank soal.</div>
+            ` : state.soalList.map((s, idx) => {
+              const kat = KATEGORI_LIST.find(k => k.key === s.kategori) || KATEGORI_LIST[0];
+              return `
+                <div class="glass-card rounded-3xl p-5 flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${kat.bg} ${kat.text}">${kat.emoji} ${escapeHtml(s.kategori)}</span>
+                      <span class="text-xs font-bold text-slate-400">#${idx + 1}</span>
+                    </div>
+                    <p class="text-sm font-medium text-slate-700 leading-relaxed">${escapeHtml(s.pertanyaan)}</p>
+                  </div>
+                  <div class="flex justify-end pt-2 border-t border-slate-100">
+                    <button type="button" data-del-soal="${s.id}" class="text-xs font-semibold text-rose-500 hover:text-rose-700 flex items-center gap-1">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminHasil() {
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="font-heading text-2xl font-bold text-slate-800">Hasil & Analisis Bakat</h1>
+            <p class="text-sm text-slate-500">Lihat grafik bakat, unduh laporan PDF, dan kirim ringkasan ke WhatsApp orang tua.</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4">
+            ${state.hasilList.length === 0 ? `
+              <div class="glass-card rounded-3xl p-10 text-center text-slate-400 text-sm">Belum ada peserta yang menyelesaikan tes.</div>
+            ` : state.hasilList.map(h => {
+              const kat = KATEGORI_LIST.find(k => k.key === h.bakatDominan) || KATEGORI_LIST[0];
+              return `
+                <div class="glass-card rounded-3xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="font-heading text-lg font-bold text-slate-800">${escapeHtml(h.namaAnak)}</h3>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${kat.bg} ${kat.text}">${kat.emoji} Dominan: ${escapeHtml(h.bakatDominan)}</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Orang Tua: <strong>${escapeHtml(h.namaOrtu)}</strong> (${escapeHtml(h.noWaOrtu)}) • Tanggal: ${escapeHtml(h.tanggalTes)}</p>
+                    <p class="text-xs text-indigo-600 font-medium">Gaya Belajar: ${escapeHtml(h.gayaBelajar)}</p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" data-view-hasil="${h.id}" class="px-4 py-2.5 rounded-2xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold flex items-center gap-1.5">
+                      <i data-lucide="file-text" class="w-4 h-4"></i> Laporan & Cetak PDF
+                    </button>
+                    <button type="button" data-wa-hasil="${h.id}" class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-600 text-xs font-semibold shadow-sm flex items-center gap-1.5">
+                      <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA Ortu
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminPengaturan() {
+      return `
+        <div class="space-y-6 max-w-3xl">
+          <div>
+            <h1 class="font-heading text-2xl font-bold text-slate-800">Pengaturan Aplikasi</h1>
+            <p class="text-sm text-slate-500">Unggah logo lembaga, ubah nama aplikasi, dan atur WA Gateway orang tua.</p>
+          </div>
+
+          <form id="form-settings" class="glass-card rounded-3xl p-6 space-y-5">
+            <!-- Unggah Logo -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 border-b border-slate-100">
+              ${getLogoHtml('w-20 h-20 shrink-0')}
+              <div class="space-y-2">
+                <label class="block text-sm font-semibold text-slate-700">Logo Lembaga / Aplikasi</label>
+                <input type="file" id="input-logo-file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+                <p class="text-[11px] text-slate-400">Disarankan PNG/JPG persegi maks. 200KB agar tersimpan cepat.</p>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Lembaga / Judul Aplikasi</label>
+              <input type="text" id="set-nama-lembaga" value="${escapeHtml(state.settings.namaLembaga)}" required
+                class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-400 outline-none" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mode WA Gateway</label>
+                <select id="set-wa-provider" class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-400 outline-none">
+                  <option value="direct" ${state.settings.waProvider === 'direct' ? 'selected' : ''}>WhatsApp Direct (Buka WA Web / App)</option>
+                  <option value="fonnte" ${state.settings.waProvider === 'fonnte' ? 'selected' : ''}>API Gateway Fonnte (Otomatis)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">API Token Fonnte (Opsional)</label>
+                <input type="text" id="set-wa-apikey" value="${escapeHtml(state.settings.waApiKey)}" placeholder="Isi jika memilih API Fonnte"
+                  class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-400 outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Template Pesan WA Orang Tua</label>
+              <textarea id="set-wa-template" rows="4" class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-400 outline-none">${escapeHtml(state.settings.waTemplatePesan)}</textarea>
+              <p class="text-[11px] text-slate-400 mt-1">Variabel tersedia: <code>{namaOrtu}</code>, <code>{namaAnak}</code>, <code>{bakatDominan}</code>, <code>{gayaBelajar}</code>, <code>{rekomendasi}</code>, <code>{namaLembaga}</code></p>
+            </div>
+
+            <button type="submit" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-semibold text-sm shadow-lg hover:opacity-95">
+              Simpan Pengaturan
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    function bindAdminEvents() {
+      bindCommonNavEvents();
+
+      // Render chart di dashboard
+      if (state.activeTab === 'dashboard' && state.hasilList.length > 0) {
+        const ctx = document.getElementById('dashboard-bar-chart');
+        if (ctx) {
+          const counts = {};
+          KATEGORI_LIST.forEach(k => counts[k.key] = 0);
+          state.hasilList.forEach(h => {
+            if (counts[h.bakatDominan] !== undefined) counts[h.bakatDominan]++;
+          });
+          state.activeChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: KATEGORI_LIST.map(k => k.key),
+              datasets: [{
+                label: 'Jumlah Anak',
+                data: KATEGORI_LIST.map(k => counts[k.key]),
+                backgroundColor: KATEGORI_LIST.map(k => k.color),
+                borderRadius: 10
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+          });
+        }
+      }
+
+      // Tambah Peserta
+      const btnAddPeserta = document.getElementById('btn-add-peserta');
+      if (btnAddPeserta) {
+        btnAddPeserta.addEventListener('click', () => {
+          openModal(`
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-heading text-xl font-bold text-slate-800">Tambah Peserta Baru</h3>
+              <button type="button" id="modal-close" class="p-1.5 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-modal-peserta" class="space-y-3">
+              <input type="text" id="p-nama" required placeholder="Nama Lengkap Anak" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <div class="grid grid-cols-2 gap-3">
+                <input type="number" id="p-usia" required placeholder="Usia (thn)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                <input type="text" id="p-kelas" required placeholder="Kelas (mis: 3 SD)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <input type="text" id="p-ortu" required placeholder="Nama Orang Tua" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <input type="text" id="p-wa" required placeholder="No. WA Orang Tua (08...)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <div class="grid grid-cols-2 gap-3">
+                <input type="text" id="p-user" required placeholder="Username Login" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                <input type="text" id="p-pass" required placeholder="Password Login" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm mt-2">Simpan Peserta</button>
+            </form>
+          `);
+          document.getElementById('modal-close').addEventListener('click', closeModal);
+          document.getElementById('form-modal-peserta').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newItem = {
+              namaAnak: document.getElementById('p-nama').value.trim(),
+              usia: Number(document.getElementById('p-usia').value),
+              kelas: document.getElementById('p-kelas').value.trim(),
+              namaOrtu: document.getElementById('p-ortu').value.trim(),
+              noWaOrtu: document.getElementById('p-wa').value.trim(),
+              username: document.getElementById('p-user').value.trim(),
+              password: document.getElementById('p-pass').value.trim(),
+              statusTes: 'Belum Tes',
+              createdAt: new Date().toISOString()
+            };
+            if (IS_PREVIEW) {
+              newItem.id = 'p-' + Date.now();
+              state.pesertaList.push(newItem);
+            } else {
+              const ref = await addDoc(collection(db, 'peserta'), newItem);
+              newItem.id = ref.id;
+              state.pesertaList.push(newItem);
+            }
+            closeModal();
+            showToast('Peserta berhasil ditambahkan!', 'success');
+            render();
+          });
+        });
+      }
+
+      // Unggah Data Peserta Kolektif (Import CSV)
+      const btnImportPeserta = document.getElementById('btn-import-peserta');
+      if (btnImportPeserta) {
+        btnImportPeserta.addEventListener('click', () => {
+          openModal(`
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-heading text-xl font-bold text-slate-800">Unggah Data Peserta Kolektif (CSV)</h3>
+              <button type="button" id="modal-close" class="p-1.5 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-4 text-sm">
+              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs space-y-2">
+                <p class="font-semibold">Format Kolom CSV (urut dari kiri ke kanan):</p>
+                <p class="font-mono bg-white/80 p-2 rounded-lg border border-emerald-200">namaAnak,usia,kelas,namaOrtu,noWaOrtu,username,password</p>
+                <button type="button" id="btn-download-template-csv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Template CSV
+                </button>
+              </div>
+              <form id="form-import-csv" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pilih File CSV (.csv)</label>
+                  <input type="file" id="input-csv-file" accept=".csv,text/csv" required
+                    class="block w-full text-xs text-slate-500 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-200 rounded-2xl p-2" />
+                </div>
+                <button type="submit" id="btn-submit-csv" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold text-sm shadow-md">
+                  Proses & Simpan Semua Peserta
+                </button>
+              </form>
+            </div>
+          `);
+
+          document.getElementById('modal-close').addEventListener('click', closeModal);
+
+          // Unduh Template CSV
+          document.getElementById('btn-download-template-csv').addEventListener('click', () => {
+            const csvContent = [
+              'namaAnak,usia,kelas,namaOrtu,noWaOrtu,username,password',
+              'Ahmad Rizki,9,3 SD,Bapak Hendra,081234567891,ahmad03,123',
+              'Dewi Anggraini,10,4 SD,Ibu Maya,081234567892,dewi04,123'
+            ].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'template_peserta_bakatku.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+          });
+
+          // Proses File CSV yang Diunggah
+          document.getElementById('form-import-csv').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fileInput = document.getElementById('input-csv-file');
+            const file = fileInput.files[0];
+            if (!file) {
+              showToast('Pilih file CSV terlebih dahulu.', 'warning');
+              return;
+            }
+            const btnSubmit = document.getElementById('btn-submit-csv');
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Memproses data... ⏳';
+
+            try {
+              const text = await file.text();
+              const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+              if (lines.length <= 1) {
+                throw new Error('File CSV kosong atau hanya berisi header.');
+              }
+
+              // Lewati baris header jika mengandung kata namaAnak
+              const startIdx = lines[0].toLowerCase().includes('namaanak') ? 1 : 0;
+              let addedCount = 0;
+
+              for (let i = startIdx; i < lines.length; i++) {
+                // Mendukung pemisah koma (,) atau titik koma (;)
+                const delim = lines[i].includes(';') ? ';' : ',';
+                const cols = lines[i].split(delim).map(c => c.trim().replace(/^"|"$/g, ''));
+                if (cols.length < 7 || !cols[0] || !cols[5]) continue;
+
+                const newItem = {
+                  namaAnak: cols[0],
+                  usia: Number(cols[1]) || 0,
+                  kelas: cols[2] || '-',
+                  namaOrtu: cols[3] || '-',
+                  noWaOrtu: cols[4] || '',
+                  username: cols[5],
+                  password: cols[6] || '123',
+                  statusTes: 'Belum Tes',
+                  createdAt: new Date().toISOString()
+                };
+
+                if (IS_PREVIEW) {
+                  newItem.id = 'p-csv-' + Date.now() + '-' + i;
+                  state.pesertaList.push(newItem);
+                } else {
+                  const ref = await addDoc(collection(db, 'peserta'), newItem);
+                  newItem.id = ref.id;
+                  state.pesertaList.push(newItem);
+                }
+                addedCount++;
+              }
+
+              closeModal();
+              if (addedCount > 0) {
+                showToast(`Berhasil mengunggah ${addedCount} peserta sekaligus! 🎉`, 'success');
+              } else {
+                showToast('Tidak ada baris data valid yang dapat diimpor.', 'warning');
+              }
+              render();
+            } catch (err) {
+              console.error(err);
+              showToast('Gagal mengimpor CSV: ' + err.message, 'error');
+              btnSubmit.disabled = false;
+              btnSubmit.textContent = 'Proses & Simpan Semua Peserta';
+            }
+          });
+        });
+      }
+
+      // Hapus Peserta
+      document.querySelectorAll('[data-del-peserta]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-del-peserta');
+          if (!IS_PREVIEW) {
+            await deleteDoc(doc(db, 'peserta', id));
+          }
+          state.pesertaList = state.pesertaList.filter(p => p.id !== id);
+          showToast('Peserta dihapus.', 'info');
+          render();
+        });
+      });
+
+      // Tambah Soal
+      const btnAddSoal = document.getElementById('btn-add-soal');
+      if (btnAddSoal) {
+        btnAddSoal.addEventListener('click', () => {
+          openModal(`
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-heading text-xl font-bold text-slate-800">Tambah Soal Psikotes</h3>
+              <button type="button" id="modal-close" class="p-1.5 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-modal-soal" class="space-y-3">
+              <label class="block text-xs font-semibold text-slate-600">Kategori Bakat</label>
+              <select id="s-kat" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm">
+                ${KATEGORI_LIST.map(k => `<option value="${k.key}">${k.emoji} ${k.label}</option>`).join('')}
+              </select>
+              <label class="block text-xs font-semibold text-slate-600">Pernyataan Soal</label>
+              <textarea id="s-text" rows="3" required placeholder="Contoh: Saya suka mengamati bintang dan planet di malam hari." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
+              <button type="submit" class="w-full py-3 rounded-xl bg-pink-500 text-white font-semibold text-sm">Simpan Soal</button>
+            </form>
+          `);
+          document.getElementById('modal-close').addEventListener('click', closeModal);
+          document.getElementById('form-modal-soal').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newSoal = {
+              kategori: document.getElementById('s-kat').value,
+              pertanyaan: document.getElementById('s-text').value.trim()
+            };
+            if (IS_PREVIEW) {
+              newSoal.id = 's-' + Date.now();
+              state.soalList.push(newSoal);
+            } else {
+              const ref = await addDoc(collection(db, 'bank_soal'), newSoal);
+              newSoal.id = ref.id;
+              state.soalList.push(newSoal);
+            }
+            closeModal();
+            showToast('Soal berhasil ditambahkan!', 'success');
+            render();
+          });
+        });
+      }
+
+      // Buat Soal Otomatis dengan AI (Gemini)
+      const btnAiSoal = document.getElementById('btn-ai-soal');
+      if (btnAiSoal) {
+        btnAiSoal.addEventListener('click', () => {
+          openModal(`
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-heading text-xl font-bold text-slate-800">✨ Buat Soal Otomatis (AI)</h3>
+              <button type="button" id="modal-close" class="p-1.5 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-modal-ai-soal" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Kategori Bakat</label>
+                <select id="ai-kat" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  ${KATEGORI_LIST.map(k => `<option value="${k.key}">${k.emoji} ${k.label}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Soal yang Dibuat</label>
+                <select id="ai-jumlah" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  <option value="3">3 Soal</option>
+                  <option value="5" selected>5 Soal</option>
+                  <option value="8">8 Soal</option>
+                </select>
+              </div>
+              <button type="submit" id="btn-submit-ai-soal" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white font-semibold text-sm flex items-center justify-center gap-2">
+                Generate Soal dengan AI
+              </button>
+            </form>
+          `);
+          document.getElementById('modal-close').addEventListener('click', closeModal);
+          document.getElementById('form-modal-ai-soal').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const kat = document.getElementById('ai-kat').value;
+            const jumlah = Number(document.getElementById('ai-jumlah').value);
+            const btnSubmit = document.getElementById('btn-submit-ai-soal');
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = 'Sedang membuat soal dengan AI... ⏳';
+
+            try {
+              const apiKey = "";
+              const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+              const payload = {
+                contents: [{
+                  parts: [{
+                    text: `Buatkan ${jumlah} pernyataan tes psikotes bakat anak (usia 6-12 tahun) dalam bahasa Indonesia yang ceria, sederhana, dan sudut pandang orang pertama ("Saya..."). Khusus untuk kategori kecerdasan majemuk: ${kat}.`
+                  }]
+                }],
+                generationConfig: {
+                  responseMimeType: "application/json",
+                  responseSchema: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        pertanyaan: { type: "STRING" }
+                      },
+                      required: ["pertanyaan"]
+                    }
+                  }
+                }
+              };
+
+              const res = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              const result = await res.json();
+              const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (!rawText) throw new Error('Respon AI kosong.');
+              const generated = JSON.parse(rawText);
+
+              for (const item of generated) {
+                const newSoal = { kategori: kat, pertanyaan: item.pertanyaan };
+                if (IS_PREVIEW) {
+                  newSoal.id = 's-ai-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+                  state.soalList.push(newSoal);
+                } else {
+                  const ref = await addDoc(collection(db, 'bank_soal'), newSoal);
+                  newSoal.id = ref.id;
+                  state.soalList.push(newSoal);
+                }
+              }
+              closeModal();
+              showToast(`Berhasil menambahkan ${generated.length} soal baru dengan AI! ✨`, 'success');
+              render();
+            } catch (err) {
+              console.error(err);
+              showToast('Gagal generate soal AI: ' + err.message, 'error');
+              btnSubmit.disabled = false;
+              btnSubmit.innerHTML = 'Generate Soal dengan AI';
+            }
+          });
+        });
+      }
+
+      // Hapus Soal
+      document.querySelectorAll('[data-del-soal]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-del-soal');
+          if (!IS_PREVIEW) {
+            await deleteDoc(doc(db, 'bank_soal', id));
+          }
+          state.soalList = state.soalList.filter(s => s.id !== id);
+          showToast('Soal dihapus.', 'info');
+          render();
+        });
+      });
+
+      // Lihat Laporan & Cetak PDF
+      document.querySelectorAll('[data-view-hasil]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-view-hasil');
+          const h = state.hasilList.find(x => x.id === id);
+          if (h) openLaporanModal(h);
+        });
+      });
+
+      // Kirim WA Gateway Orang Tua
+      document.querySelectorAll('[data-wa-hasil]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-wa-hasil');
+          const h = state.hasilList.find(x => x.id === id);
+          if (!h) return;
+
+          const pesan = state.settings.waTemplatePesan
+            .replaceAll('{namaOrtu}', h.namaOrtu)
+            .replaceAll('{namaAnak}', h.namaAnak)
+            .replaceAll('{bakatDominan}', h.bakatDominan)
+            .replaceAll('{gayaBelajar}', h.gayaBelajar)
+            .replaceAll('{rekomendasi}', h.rekomendasiBelajar)
+            .replaceAll('{namaLembaga}', state.settings.namaLembaga);
+
+          const targetPhone = formatWaNumber(h.noWaOrtu);
+
+          if (state.settings.waProvider === 'fonnte' && state.settings.waApiKey) {
+            try {
+              const res = await fetch('https://api.fonnte.com/send', {
+                method: 'POST',
+                headers: { Authorization: state.settings.waApiKey },
+                body: new URLSearchParams({ target: targetPhone, message: pesan })
+              });
+              if (res.ok) {
+                showToast('Pesan WA otomatis berhasil dikirim via Fonnte! ✅', 'success');
+              } else {
+                showToast('Gagal kirim via Fonnte, membuka WA Direct...', 'warning');
+                window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(pesan)}`, '_blank');
+              }
+            } catch {
+              window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(pesan)}`, '_blank');
+            }
+          } else {
+            window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(pesan)}`, '_blank');
+            showToast('Membuka WhatsApp untuk mengirim ke orang tua...', 'success');
+          }
+        });
+      });
+
+      // Simpan Pengaturan + Unggah Logo
+      const inputLogo = document.getElementById('input-logo-file');
+      if (inputLogo) {
+        inputLogo.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          if (file.size > 300 * 1024) {
+            showToast('Ukuran gambar terlalu besar (maks. 300KB).', 'warning');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.settings.logoBase64 = reader.result;
+            showToast('Logo siap disimpan! Klik "Simpan Pengaturan".', 'info');
+            render();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const formSettings = document.getElementById('form-settings');
+      if (formSettings) {
+        formSettings.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          state.settings.namaLembaga = document.getElementById('set-nama-lembaga').value.trim();
+          state.settings.waProvider = document.getElementById('set-wa-provider').value;
+          state.settings.waApiKey = document.getElementById('set-wa-apikey').value.trim();
+          state.settings.waTemplatePesan = document.getElementById('set-wa-template').value.trim();
+
+          if (!IS_PREVIEW) {
+            await setDoc(doc(db, 'settings', 'app_config'), state.settings, { merge: true });
+          }
+          showToast('Pengaturan & Logo berhasil disimpan! ✨', 'success');
+          render();
+        });
+      }
+    }
+
+    // =========================================================================
+    // KONTEN PANEL PESERTA (ANAK / ORANG TUA)
+    // =========================================================================
+    function renderPesertaContent() {
+      switch (state.activeTab) {
+        case 'beranda': return renderPesertaBeranda();
+        case 'tes': return renderPesertaTes();
+        case 'laporan': return renderPesertaLaporan();
+        default: return renderPesertaBeranda();
+      }
+    }
+
+    function renderPesertaBeranda() {
+      const myHasil = state.hasilList.find(h => h.pesertaId === state.currentUser.id);
+      return `
+        <div class="space-y-6">
+          <div class="glass-card rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white border-0 shadow-xl">
+            <p class="text-xs font-semibold uppercase tracking-wider text-white/80">Halo, Bintang Cilik!</p>
+            <h1 class="font-heading text-3xl sm:text-4xl font-bold mt-1">Selamat Datang, ${escapeHtml(state.currentUser.namaAnak)}! 🌟</h1>
+            <p class="text-sm text-white/90 mt-2 max-w-xl">Yuk ikuti tes seru ini untuk mengetahui bakat super dan cara belajar paling asyik buat kamu!</p>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <button type="button" id="btn-go-tes" class="px-6 py-3 rounded-2xl bg-white text-indigo-600 font-heading font-bold text-sm shadow-lg hover:scale-[1.02] transition-all">
+                ${myHasil ? 'Ulangi Tes Seru 🔄' : 'Mulai Tes Sekarang 🚀'}
+              </button>
+              ${myHasil ? `
+                <button type="button" id="btn-go-laporan" class="px-6 py-3 rounded-2xl bg-white/20 text-white border border-white/30 font-semibold text-sm hover:bg-white/30 transition-all">
+                  Lihat Laporan BakatKu 📊
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="glass-card rounded-3xl p-5 text-center">
+              <div class="text-3xl mb-2">🎮</div>
+              <h3 class="font-heading font-bold text-slate-800">Tes Asyik & Cepat</h3>
+              <p class="text-xs text-slate-500 mt-1">Cukup pilih jawaban yang paling cocok dengan dirimu.</p>
+            </div>
+            <div class="glass-card rounded-3xl p-5 text-center">
+              <div class="text-3xl mb-2">🌈</div>
+              <h3 class="font-heading font-bold text-slate-800">8 Kategori Bakat</h3>
+              <p class="text-xs text-slate-500 mt-1">Mengenali kecerdasan logika, seni, musik, gerak, dan lainnya.</p>
+            </div>
+            <div class="glass-card rounded-3xl p-5 text-center">
+              <div class="text-3xl mb-2">📄</div>
+              <h3 class="font-heading font-bold text-slate-800">Laporan Lengkap</h3>
+              <p class="text-xs text-slate-500 mt-1">Rekomendasi belajar siap diunduh untuk Ayah & Bunda.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPesertaTes() {
+      if (state.soalList.length === 0) {
+        return `<div class="glass-card rounded-3xl p-10 text-center text-slate-500">Belum ada soal tes yang tersedia. Silakan hubungi Admin/Guru.</div>`;
+      }
+
+      const idx = state.tesIndex;
+      const soal = state.soalList[idx];
+      const total = state.soalList.length;
+      const progressPct = Math.round(((idx + 1) / total) * 100);
+      const selectedVal = state.tesAnswers[soal.id] || null;
+      const kat = KATEGORI_LIST.find(k => k.key === soal.kategori) || KATEGORI_LIST[0];
+
+      const opsi = [
+        { val: 4, label: 'Sangat Suka / Sering Sekali', emoji: '🤩', desc: 'Ini aku banget!' },
+        { val: 3, label: 'Suka / Lumayan Sering', emoji: '😊', desc: 'Aku senang melakukannya' },
+        { val: 2, label: 'Kadang-kadang', emoji: '🙂', desc: 'Biasa saja' },
+        { val: 1, label: 'Kurang Suka', emoji: '😅', desc: 'Jarang aku lakukan' }
+      ];
+
+      return `
+        <div class="max-w-2xl mx-auto space-y-5">
+          <!-- Progress Bar -->
+          <div class="glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
+              <span>Pertanyaan ${idx + 1} dari ${total}</span>
+              <span class="text-indigo-600">${progressPct}%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-300" style="width: ${progressPct}%"></div>
+            </div>
+          </div>
+
+          <!-- Kartu Soal -->
+          <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${kat.bg} ${kat.text}">
+              ${kat.emoji} Eksplorasi Diri
+            </span>
+            <h2 class="font-heading text-xl sm:text-2xl font-bold text-slate-800 leading-snug">
+              "${escapeHtml(soal.pertanyaan)}"
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${opsi.map(o => `
+                <button type="button" data-answer-val="${o.val}" class="option-card text-left p-4 rounded-2xl border-2 ${selectedVal === o.val ? 'selected' : 'border-slate-200 bg-white hover:border-indigo-300'}">
+                  <div class="flex items-center gap-3">
+                    <span class="text-3xl">${o.emoji}</span>
+                    <div>
+                      <div class="font-semibold text-sm text-slate-800">${o.label}</div>
+                      <div class="text-xs text-slate-500">${o.desc}</div>
+                    </div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+              <button type="button" id="btn-prev-soal" ${idx === 0 ? 'disabled' : ''} class="px-5 py-2.5 rounded-2xl text-sm font-semibold border border-slate-200 text-slate-600 disabled:opacity-40">
+                Sebelumnya
+              </button>
+              ${idx === total - 1 ? `
+                <button type="button" id="btn-submit-tes" class="px-6 py-3 rounded-2xl text-sm font-heading font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 shadow-lg hover:opacity-95">
+                  Selesai & Lihat Bakatku 🎉
+                </button>
+              ` : `
+                <button type="button" id="btn-next-soal" class="px-6 py-2.5 rounded-2xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md">
+                  Lanjut
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPesertaLaporan() {
+      const h = state.hasilList.find(x => x.pesertaId === state.currentUser.id);
+      if (!h) {
+        return `
+          <div class="glass-card rounded-3xl p-10 text-center space-y-4">
+            <div class="text-5xl">🔍</div>
+            <h2 class="font-heading text-xl font-bold text-slate-800">Belum Ada Laporan</h2>
+            <p class="text-sm text-slate-500">Yuk selesaikan tes bakat terlebih dahulu agar laporan lengkapmu muncul di sini!</p>
+            <button type="button" id="btn-go-tes-empty" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-semibold text-sm">Mulai Tes Sekarang</button>
+          </div>
+        `;
+      }
+      return renderLaporanDetailHtml(h);
+    }
+
+    function renderLaporanDetailHtml(h) {
+      const katDominan = KATEGORI_LIST.find(k => k.key === h.bakatDominan) || KATEGORI_LIST[0];
+      return `
+        <div id="print-area" class="glass-card rounded-3xl p-6 sm:p-8 space-y-6 bg-white">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+            <div class="flex items-center gap-3">
+              ${getLogoHtml('w-12 h-12 shrink-0')}
+              <div>
+                <h2 class="font-heading text-xl font-bold text-slate-800">${escapeHtml(state.settings.namaLembaga)}</h2>
+                <p class="text-xs text-slate-500">Laporan Deteksi Bakat & Talenta Anak • ${escapeHtml(h.tanggalTes)}</p>
+              </div>
+            </div>
+            <button type="button" onclick="window.print()" class="no-print px-5 py-2.5 rounded-2xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 flex items-center justify-center gap-2">
+              <i data-lucide="printer" class="w-4 h-4"></i> Unduh PDF / Cetak
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="space-y-4">
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                <p class="text-xs text-slate-500">Nama Peserta</p>
+                <p class="font-heading text-2xl font-bold text-slate-800">${escapeHtml(h.namaAnak)}</p>
+                <p class="text-xs text-slate-500 mt-1">Orang Tua: ${escapeHtml(h.namaOrtu)} • Kelas: ${escapeHtml(h.kelas)}</p>
+              </div>
+
+              <div class="p-5 rounded-2xl ${katDominan.bg} border border-white">
+                <p class="text-xs font-semibold ${katDominan.text} uppercase tracking-wider">Bakat Utama (Dominan)</p>
+                <h3 class="font-heading text-2xl font-bold ${katDominan.text} mt-1">${katDominan.emoji} ${escapeHtml(h.bakatDominan)}</h3>
+                <p class="text-xs text-slate-700 mt-1">${katDominan.desc}</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+                <p class="text-xs font-semibold text-indigo-700">Gaya Belajar Paling Cocok</p>
+                <p class="text-sm font-semibold text-slate-800 mt-1">${escapeHtml(h.gayaBelajar)}</p>
+              </div>
+            </div>
+
+            <div class="h-64 sm:h-72 w-full flex items-center justify-center">
+              <canvas id="radar-chart-laporan"></canvas>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-100 page-break-inside-avoid">
+            <h4 class="font-heading font-bold text-emerald-800 mb-1">💡 Rekomendasi Arah Pembelajaran & Ekstrakurikuler</h4>
+            <p class="text-sm text-emerald-900 leading-relaxed">${escapeHtml(h.rekomendasiBelajar)}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function openLaporanModal(h) {
+      openModal(`
+        <div class="flex justify-end mb-2 no-print">
+          <button type="button" id="modal-close" class="p-2 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        ${renderLaporanDetailHtml(h)}
+      `, 'max-w-3xl');
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      setTimeout(() => drawRadarChart(h), 100);
+    }
+
+    function drawRadarChart(h) {
+      const ctx = document.getElementById('radar-chart-laporan');
+      if (!ctx) return;
+      if (state.activeChart) state.activeChart.destroy();
+      state.activeChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: KATEGORI_LIST.map(k => k.key),
+          datasets: [{
+            label: 'Skor Bakat (%)',
+            data: KATEGORI_LIST.map(k => h.skorPerKategori[k.key] || 0),
+            backgroundColor: 'rgba(99, 102, 241, 0.25)',
+            borderColor: '#6366F1',
+            borderWidth: 2,
+            pointBackgroundColor: '#EC4899'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { r: { beginAtZero: true, max: 100 } },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function bindPesertaEvents() {
+      bindCommonNavEvents();
+
+      const btnGoTes = document.getElementById('btn-go-tes');
+      if (btnGoTes) btnGoTes.addEventListener('click', () => { state.tesAnswers = {}; state.tesIndex = 0; state.activeTab = 'tes'; render(); });
+
+      const btnGoTesEmpty = document.getElementById('btn-go-tes-empty');
+      if (btnGoTesEmpty) btnGoTesEmpty.addEventListener('click', () => { state.tesAnswers = {}; state.tesIndex = 0; state.activeTab = 'tes'; render(); });
+
+      const btnGoLap = document.getElementById('btn-go-laporan');
+      if (btnGoLap) btnGoLap.addEventListener('click', () => { state.activeTab = 'laporan'; render(); });
+
+      // Jawab soal
+      document.querySelectorAll('[data-answer-val]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.getAttribute('data-answer-val'));
+          const soal = state.soalList[state.tesIndex];
+          state.tesAnswers[soal.id] = val;
+          render();
+        });
+      });
+
+      const btnPrev = document.getElementById('btn-prev-soal');
+      if (btnPrev) btnPrev.addEventListener('click', () => { if (state.tesIndex > 0) { state.tesIndex--; render(); } });
+
+      const btnNext = document.getElementById('btn-next-soal');
+      if (btnNext) btnNext.addEventListener('click', () => {
+        const soal = state.soalList[state.tesIndex];
+        if (!state.tesAnswers[soal.id]) {
+          showToast('Pilih salah satu jawaban dulu ya! 😊', 'warning');
+          return;
+        }
+        state.tesIndex++;
+        render();
+      });
+
+      const btnSubmit = document.getElementById('btn-submit-tes');
+      if (btnSubmit) {
+        btnSubmit.addEventListener('click', async () => {
+          const soal = state.soalList[state.tesIndex];
+          if (!state.tesAnswers[soal.id]) {
+            showToast('Pilih jawaban untuk pertanyaan terakhir ya!', 'warning');
+            return;
+          }
+
+          // Hitung skor per kategori
+          const sum = {};
+          const count = {};
+          KATEGORI_LIST.forEach(k => { sum[k.key] = 0; count[k.key] = 0; });
+
+          state.soalList.forEach(s => {
+            const ans = state.tesAnswers[s.id] || 1;
+            if (sum[s.kategori] !== undefined) {
+              sum[s.kategori] += ans;
+              count[s.kategori] += 1;
+            }
+          });
+
+          const skorPerKategori = {};
+          let topKey = KATEGORI_LIST[0].key;
+          let topVal = -1;
+
+          KATEGORI_LIST.forEach(k => {
+            const pct = count[k.key] > 0 ? Math.round((sum[k.key] / (count[k.key] * 4)) * 100) : 50;
+            skorPerKategori[k.key] = pct;
+            if (pct > topVal) {
+              topVal = pct;
+              topKey = k.key;
+            }
+          });
+
+          const katObj = KATEGORI_LIST.find(k => k.key === topKey) || KATEGORI_LIST[0];
+          const newHasil = {
+            pesertaId: state.currentUser.id,
+            namaAnak: state.currentUser.namaAnak,
+            usia: state.currentUser.usia,
+            kelas: state.currentUser.kelas,
+            namaOrtu: state.currentUser.namaOrtu,
+            noWaOrtu: state.currentUser.noWaOrtu,
+            skorPerKategori,
+            bakatDominan: topKey,
+            gayaBelajar: GAYA_BELAJAR_MAP[topKey] || 'Visual-Kinestetik',
+            rekomendasiBelajar: katObj.saran,
+            tanggalTes: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+            statusKirimWa: 'Belum Terkirim'
+          };
+
+          if (IS_PREVIEW) {
+            newHasil.id = 'h-' + Date.now();
+            state.hasilList = state.hasilList.filter(x => x.pesertaId !== state.currentUser.id);
+            state.hasilList.push(newHasil);
+            const p = state.pesertaList.find(x => x.id === state.currentUser.id);
+            if (p) p.statusTes = 'Selesai';
+          } else {
+            const ref = await addDoc(collection(db, 'hasil_tes'), newHasil);
+            newHasil.id = ref.id;
+            await updateDoc(doc(db, 'peserta', state.currentUser.id), { statusTes: 'Selesai' });
+            state.hasilList = [newHasil];
+          }
+
+          state.activeTab = 'laporan';
+          showToast('Hore! Tes selesai. Ini dia laporan bakatmu! 🎉', 'success');
+          render();
+        });
+      }
+
+      if (state.activeTab === 'laporan') {
+        const h = state.hasilList.find(x => x.pesertaId === state.currentUser.id);
+        if (h) setTimeout(() => drawRadarChart(h), 100);
+      }
+    }
+
+    // =========================================================================
+    // START APLIKASI
+    // =========================================================================
+    if (!IS_PREVIEW && auth) {
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          state.role = 'admin';
+          state.currentUser = { uid: user.uid, email: user.email };
+          await loadAllDataFromFirestore();
+        }
+        render();
+      });
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>
