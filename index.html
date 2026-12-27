@@ -135,16 +135,16 @@
     // =========================================================================
     // KONFIGURASI APLIKASI (SAKLAR DEPLOYMENT)
     // =========================================================================
-    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+    const IS_PREVIEW = true; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
 
     // PASTE FIREBASE CONFIG ANDA DI SINI
     const firebaseConfig = {
-      apiKey: "AIzaSyDXUy9TDFcWBEbUXmO_mElLuqASU4Sjx6I",
-      authDomain: "bakatku-4008c.firebaseapp.com",
-      projectId: "bakatku-4008c",
-      storageBucket: "bakatku-4008c.firebasestorage.app",
-      messagingSenderId: "2539618661",
-      appId: "1:2539618661:web:4465074138dd7c256ae18c"
+      apiKey: "API_KEY_ANDA",
+      authDomain: "PROJECT_ID.firebaseapp.com",
+      projectId: "PROJECT_ID",
+      storageBucket: "PROJECT_ID.appspot.com",
+      messagingSenderId: "SENDER_ID",
+      appId: "APP_ID"
     };
 
     // Import Firebase Modular SDK (hanya dijalankan saat IS_PREVIEW === false)
@@ -1184,6 +1184,151 @@
             const btnSubmit = document.getElementById('btn-submit-csv');
             btnSubmit.disabled = true;
             btnSubmit.textContent = 'Memproses data... ⏳';
+
+            try {
+              const text = await file.text();
+              const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+              let addedCount = 0;
+
+              for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                // Lewati baris header jika ada
+                if (i === 0 && line.toLowerCase().includes('namaanak')) continue;
+                const sep = line.includes(';') ? ';' : ',';
+                const cols = line.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+                if (cols.length < 7) continue;
+
+                const newItem = {
+                  namaAnak: cols[0],
+                  usia: Number(cols[1]) || 8,
+                  kelas: cols[2] || '-',
+                  namaOrtu: cols[3] || '-',
+                  noWaOrtu: cols[4] || '',
+                  username: cols[5],
+                  password: cols[6],
+                  statusTes: 'Belum Tes',
+                  createdAt: new Date().toISOString()
+                };
+
+                if (IS_PREVIEW) {
+                  newItem.id = 'p-csv-' + Date.now() + '-' + i;
+                  state.pesertaList.push(newItem);
+                } else {
+                  const ref = await addDoc(collection(db, 'peserta'), newItem);
+                  newItem.id = ref.id;
+                  state.pesertaList.push(newItem);
+                }
+                addedCount++;
+              }
+
+              closeModal();
+              showToast(`Berhasil mengunggah ${addedCount} peserta baru! 🎉`, 'success');
+              render();
+            } catch (err) {
+              console.error(err);
+              showToast('Gagal memproses file CSV: ' + err.message, 'error');
+              btnSubmit.disabled = false;
+              btnSubmit.textContent = 'Proses & Simpan Semua Peserta';
+            }
+          });
+        });
+      }
+
+      // Hapus Peserta
+      document.querySelectorAll('[data-del-peserta]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-del-peserta');
+          if (!IS_PREVIEW) {
+            await deleteDoc(doc(db, 'peserta', id));
+          }
+          state.pesertaList = state.pesertaList.filter(p => p.id !== id);
+          showToast('Peserta dihapus.', 'info');
+          render();
+        });
+      });
+
+      // Tambah Soal Manual
+      const btnAddSoal = document.getElementById('btn-add-soal');
+      if (btnAddSoal) {
+        btnAddSoal.addEventListener('click', () => {
+          openModal(`
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-heading text-xl font-bold text-slate-800">Tambah Soal Manual</h3>
+              <button type="button" id="modal-close" class="p-1.5 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-modal-soal" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kategori Kecerdasan</label>
+                <select id="s-kategori" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  ${KATEGORI_LIST.map(k => `<option value="${k.key}">${k.emoji} ${k.label}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pernyataan Psikotes</label>
+                <textarea id="s-pertanyaan" rows="3" required placeholder="Contoh: Saya senang merakit mainan atau memecahkan teka-teki." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-semibold text-sm shadow-md">Simpan Soal</button>
+            </form>
+          `);
+          document.getElementById('modal-close').addEventListener('click', closeModal);
+          document.getElementById('form-modal-soal').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newSoal = {
+              kategori: document.getElementById('s-kategori').value,
+              pertanyaan: document.getElementById('s-pertanyaan').value.trim()
+            };
+            if (!newSoal.pertanyaan) {
+              showToast('Pernyataan tidak boleh kosong.', 'warning');
+              return;
+            }
+            if (IS_PREVIEW) {
+              newSoal.id = 's-' + Date.now();
+              state.soalList.push(newSoal);
+            } else {
+              const ref = await addDoc(collection(db, 'bank_soal'), newSoal);
+              newSoal.id = ref.id;
+              state.soalList.push(newSoal);
+            }
+            closeModal();
+            showToast('Soal manual berhasil ditambahkan! ✅', 'success');
+            render();
+          });
+        });
+      }
+
+      // Buat Soal Otomatis dengan AI (Gemini API + Fallback Lokal)
+      const btnAiSoal = document.getElementById('btn-ai-soal');
+      if (btnAiSoal) {
+        btnAiSoal.addEventListener('click', () => {
+          openModal(`
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-heading text-xl font-bold text-slate-800">✨ Buat Soal Otomatis (AI)</h3>
+              <button type="button" id="modal-close" class="p-1.5 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-modal-ai-soal" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pilih Kategori Kecerdasan</label>
+                <select id="ai-kategori" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  ${KATEGORI_LIST.map(k => `<option value="${k.key}">${k.emoji} ${k.label}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Jumlah Soal</label>
+                <input type="number" id="ai-jumlah" value="3" min="1" max="8" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <button type="submit" id="btn-submit-ai" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white font-semibold text-sm shadow-md">
+                Generate Soal dengan AI
+              </button>
+            </form>
+          `);
+          document.getElementById('modal-close').addEventListener('click', closeModal);
+          document.getElementById('form-modal-ai-soal').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const kat = document.getElementById('ai-kategori').value;
+            const jumlah = Math.min(8, Math.max(1, Number(document.getElementById('ai-jumlah').value) || 3));
+            const btnSubmit = document.getElementById('btn-submit-ai');
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Sedang membuat soal... ⏳';
 
             try {
               let generated = [];
